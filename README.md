@@ -67,8 +67,8 @@ cordova plugin add cordova-plugin-ionic-keyboard --save
 ### Android keyboard overlay
 
 Android uses `adjustNothing` and ignores `resizeOnFullScreen`. On Android 11+
-the plugin reports keyboard height before filtering IME insets so Cordova
-Android 15 does not add the keyboard height to the WebView's bottom margin.
+the plugin checks the WebView before drawing and removes Cordova Android 15's
+keyboard-sized bottom margin without replacing other plugins' inset listeners.
 System bar and display cutout insets are preserved. Inputs behind the keyboard
 may be obscured. This does not disable scrolling by the page itself.
 

@@ -37,7 +37,8 @@
         </js-module>
         <config-file target="config.xml" parent="/*">
             <feature name="CDVIonicKeyboard">
-                <param name="android-package" value="io.ionic.keyboard.CDVIonicKeyboard" onload="true"/>
+                <param name="android-package" value="io.ionic.keyboard.CDVIonicKeyboard"/>
+                <param name="onload" value="true"/>
             </feature>
         </config-file>
 
