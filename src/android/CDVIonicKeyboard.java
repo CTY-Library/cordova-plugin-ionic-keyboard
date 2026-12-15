@@ -13,18 +13,19 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.util.Log;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.ViewTreeObserver.OnGlobalLayoutListener;
-import android.view.ViewTreeObserver.OnPreDrawListener;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsAnimation;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
+
+import java.util.List;
 
 public class CDVIonicKeyboard extends CordovaPlugin {
     private View content;
     private OnGlobalLayoutListener layoutListener;
-    private OnPreDrawListener overlayListener;
+    private View decor;
     private CallbackContext keyboardCallback;
     private int previousHeight;
 
@@ -49,34 +50,33 @@ public class CDVIonicKeyboard extends CordovaPlugin {
 
     @android.annotation.TargetApi(30)
     private void installOverlayInsets() {
-        final boolean edgeToEdge = preferences.getBoolean("AndroidEdgeToEdge", false)
-                || preferences.getBoolean("Fullscreen", false);
-        // Cordova 15 writes the IME margin during inset dispatch. Other plugins can
-        // replace inset listeners, so inspect the final WebView layout instead.
-        overlayListener = () -> {
-            WindowInsets insets = content.getRootWindowInsets();
-            if (insets == null) {
-                return true;
+        // Filter before both Cordova's margin calculation and WebView's viewport resize.
+        // Orientation plugins can replace listeners on android.R.id.content and WebView.
+        decor = cordova.getActivity().getWindow().getDecorView();
+        decor.setOnApplyWindowInsetsListener((view, insets) -> {
+            notifyKeyboard(insets.getInsets(WindowInsets.Type.ime()).bottom);
+            return view.onApplyWindowInsets(withoutKeyboard(insets));
+        });
+        decor.setWindowInsetsAnimationCallback(new WindowInsetsAnimation.Callback(
+                WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+            @Override
+            public WindowInsets onProgress(WindowInsets insets, List<WindowInsetsAnimation> runningAnimations) {
+                return withoutKeyboard(insets);
             }
-            int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
-            notifyKeyboard(ime);
-            if (ime == 0 || !(content.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) {
-                return true;
-            }
-            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) content.getLayoutParams();
-            if (params.bottomMargin != ime) {
-                return true;
-            }
-            int bottom = edgeToEdge ? 0 : insets.getInsets(
-                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()).bottom;
-            if (ime <= bottom) {
-                return true;
-            }
-            params.bottomMargin = bottom;
-            content.setLayoutParams(params);
-            return false;
-        };
-        content.getViewTreeObserver().addOnPreDrawListener(overlayListener);
+        });
+        decor.requestApplyInsets();
+    }
+
+    @android.annotation.TargetApi(30)
+    private static WindowInsets withoutKeyboard(WindowInsets insets) {
+        int ime = WindowInsets.Type.ime();
+        if (!insets.isVisible(ime) && insets.getInsets(ime).equals(android.graphics.Insets.NONE)) {
+            return insets;
+        }
+        return new WindowInsets.Builder(insets)
+                .setInsets(ime, android.graphics.Insets.NONE)
+                .setVisible(ime, false)
+                .build();
     }
 
     private void notifyKeyboard(int heightPx) {
@@ -139,7 +139,7 @@ public class CDVIonicKeyboard extends CordovaPlugin {
                 keyboardCallback = callbackContext;
                 previousHeight = 0;
                 if (Build.VERSION.SDK_INT >= 30) {
-                    content.invalidate();
+                    decor.requestApplyInsets();
                 } else {
                     layoutListener.onGlobalLayout();
                 }
@@ -156,15 +156,14 @@ public class CDVIonicKeyboard extends CordovaPlugin {
 
     @Override
     public void onDestroy() {
-        if (content != null && content.getViewTreeObserver().isAlive()) {
-            if (Build.VERSION.SDK_INT >= 30) {
-                content.getViewTreeObserver().removeOnPreDrawListener(overlayListener);
-            } else {
-                content.getViewTreeObserver().removeOnGlobalLayoutListener(layoutListener);
-            }
+        if (Build.VERSION.SDK_INT >= 30 && decor != null) {
+            decor.setOnApplyWindowInsetsListener(null);
+            decor.setWindowInsetsAnimationCallback(null);
+            decor = null;
+        } else if (content != null && layoutListener != null && content.getViewTreeObserver().isAlive()) {
+            content.getViewTreeObserver().removeOnGlobalLayoutListener(layoutListener);
         }
         keyboardCallback = null;
-        overlayListener = null;
         layoutListener = null;
         content = null;
     }
