@@ -15,21 +15,15 @@ cordova plugin add cordova-plugin-ionic-keyboard --save
 
 ### KeyboardResize
 
-> Boolean (true by default on iOS, false by default on Android)
+> Boolean (iOS only)
 
 #### Possible values
-- iOS `true`: Showing/hiding the keyboard will trigger some kind of resizing of the app (see KeyboardResizeMode).
-- iOS `false`: Web will not be resized when the keyboard shows up.
-- Android `true`: Sets `SOFT_INPUT_ADJUST_RESIZE`, resizing the app and moving content above the keyboard.
-- Android `false`: Sets `SOFT_INPUT_ADJUST_NOTHING`, allowing the keyboard to overlay the app.
+- `true`: Showing/hiding the keyboard will trigger some kind of resizing of the app (see KeyboardResizeMode)
+- `false`: Web will not be resized when the keyboard shows up.
 
 ```xml
 <preference name="KeyboardResize" value="true" />
 ```
-
-On Android, this preference defaults to `false`, so the keyboard overlays the
-app instead of resizing or moving its layout. Set it to `true` to restore
-`SOFT_INPUT_ADJUST_RESIZE` behavior.
 
 ### KeyboardResizeMode (for iOS only)
 
@@ -72,7 +66,9 @@ app instead of resizing or moving its layout. Set it to `true` to restore
 
 ### resizeOnFullScreen (for Android only)
 
-There is an Android bug that prevents the keyboard from resizing the WebView when the app is in full screen (i.e. if StatusBar plugin is used to hide the StatusBar). This setting, if set to true, add a workaround that resizes the WebView even when the app is in full screen.
+This setting is retained for backward compatibility. The keyboard is always
+configured to overlay the app on Android, so this preference does not resize
+or move the WebView when the keyboard appears.
 
 > Boolean (false by default)
 
