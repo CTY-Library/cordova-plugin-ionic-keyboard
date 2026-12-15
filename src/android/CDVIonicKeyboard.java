@@ -5,21 +5,19 @@ import org.apache.cordova.CordovaInterface;
 import org.apache.cordova.CordovaPlugin;
 import org.apache.cordova.CordovaWebView;
 import org.apache.cordova.PluginResult;
-import org.apache.cordova.PluginResult.Status;
 import org.json.JSONArray;
 import org.json.JSONException;
 
 import android.content.Context;
 import android.graphics.Rect;
 import android.util.DisplayMetrics;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.ViewTreeObserver.OnGlobalLayoutListener;
 import android.view.inputmethod.InputMethodManager;
 
-// import additionally required classes for calculating screen height
-import android.view.Display;
-import android.graphics.Point;
 import android.os.Build;
 import android.widget.FrameLayout;
 
@@ -32,6 +30,20 @@ public class CDVIonicKeyboard extends CordovaPlugin {
 
     public void initialize(CordovaInterface cordova, CordovaWebView webView) {
         super.initialize(cordova, webView);
+        configureSoftInputMode();
+    }
+
+    private void configureSoftInputMode() {
+        boolean resize = preferences.getBoolean("KeyboardResize", false)
+                || preferences.getBoolean("resizeOnFullScreen", false);
+        int softInputMode = resize
+                ? WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                : WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;
+
+        Window window = cordova.getActivity().getWindow();
+        int existingMode = window.getAttributes().softInputMode;
+        int preservedStateMode = existingMode & ~WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST;
+        window.setSoftInputMode(preservedStateMode | softInputMode);
     }
 
     public boolean execute(String action, JSONArray args, final CallbackContext callbackContext) throws JSONException {
@@ -168,7 +180,13 @@ public class CDVIonicKeyboard extends CordovaPlugin {
 
     @Override
     public void onDestroy() {
-        rootView.getViewTreeObserver().removeOnGlobalLayoutListener(list);
+        if (rootView != null && list != null) {
+            rootView.getViewTreeObserver().removeOnGlobalLayoutListener(list);
+        }
+        list = null;
+        rootView = null;
+        mChildOfContent = null;
+        frameLayoutParams = null;
     }
 
 }
