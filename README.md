@@ -64,22 +64,17 @@ cordova plugin add cordova-plugin-ionic-keyboard --save
 <preference name="HideKeyboardFormAccessoryBar" value="false" />
 ```
 
-### resizeOnFullScreen (for Android only)
+### Android keyboard overlay
 
-This setting is retained for backward compatibility. The keyboard is always
-configured to overlay the app on Android, so this preference does not resize
-or move the WebView when the keyboard appears.
+Android uses `adjustNothing` and ignores `resizeOnFullScreen`. On Android 11+
+the plugin reports keyboard height before filtering IME insets so Cordova
+Android 15 does not add the keyboard height to the WebView's bottom margin.
+System bar and display cutout insets are preserved. Inputs behind the keyboard
+may be obscured. This does not disable scrolling by the page itself.
 
-> Boolean (false by default)
-
-#### Possible values
-- `false`: doesn't resize the WebView when the app is in full screen.
-- `true`: resizes the WebView when the app is in full screen.
-
-
-```xml
-<preference name="resizeOnFullScreen" value="true" />
-```
+Build with Android SDK 30 or newer. After upgrading, reinstall the plugin
+in the Cordova app and rebuild Android; an existing platform copy or a lockfile
+pinned to an older Git revision will not pick up local source changes.
 
 
 ## Methods
