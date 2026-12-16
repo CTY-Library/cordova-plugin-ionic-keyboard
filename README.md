@@ -74,6 +74,19 @@ should not replace these callbacks. Keyboard events use the original height.
 System bar and display cutout insets are preserved. Inputs behind the keyboard
 may be obscured. This does not disable scrolling by the page itself.
 
+The Android JavaScript bridge also requests `virtualKeyboard.overlaysContent`
+when supported. On editor focus, before the first keyboard resize, it preserves
+the `ion-app` height and anchors an absolutely positioned root to the viewport.
+The footer should stay in place behind the keyboard throughout the opening
+animation. It does not move individual buttons or change keyboard
+event delivery. Hiding the keyboard or changing the viewport width releases
+the temporary styles.
+
+For device testing, inspect the WebView console at the Verbose level and
+filter for `CDVIonicKeyboard`. Compare `lock-before-resize`, `show` and
+`hide` with the native `adb logcat -s CDVIonicKeyboard:D`
+output. Test switching inputs, closing with Back, and rotating the device.
+
 Build with Android SDK 30 or newer. After upgrading, reinstall the plugin
 in the Cordova app and rebuild Android; an existing platform copy or a lockfile
 pinned to an older Git revision will not pick up local source changes.
